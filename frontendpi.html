@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microservice Monitor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 1400px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 650px;
+        }
+        .chat-header {
+            background: #4b5563;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .chat-header h2 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        .chat-header p {
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user {
+            align-self: flex-end;
+            background: #3b82f6;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .message.bot {
+            align-self: flex-start;
+            background: #f3f4f6;
+            color: #1f2937;
+            border-bottom-left-radius: 4px;
+        }
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+        .chat-input {
+            padding: 15px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 25px;
+            outline: none;
+            font-size: 1rem;
+        }
+        .chat-input input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .send-btn {
+            padding: 12px 20px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .send-btn:hover {
+            background: #2563eb;
+        }
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .chat-container { height: 100vh; border-radius: 0; }
+        }
+        .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #3b82f6;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 10px auto;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .image-placeholder {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 120px;
+        }
+        .loading {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin: 10px 0;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>PowerHouse</h2>
+            <p>coo coo coolie powerhouse-eh!</p>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <div class="message bot">
+                <div>Oi</div>
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="user-input" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+            <input type="file" id="image-input" accept="image/*">
+            <button class="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+    <script>
+    const chatMessages = document.getElementById('chat-messages');
+    const userInput = document.getElementById('user-input');
+
+    function addMessage(text, sender, extraHTML = "", isImage = false) {
+        const messageDiv = document.createElement('div');
+        messageDiv.classList.add('message', sender);
+
+        if (isImage) {
+            messageDiv.innerHTML = `
+                <div>${text}</div>
+                <div class="image-placeholder">
+                    <div class="spinner"></div>
+                </div>
+                <div class="message-time">${new Date().toLocaleTimeString()}</div>
+            `;
+        } else {
+            const messageContent = document.createElement('div');
+            messageContent.textContent = text;
+            messageDiv.appendChild(messageContent);
+
+            if (extraHTML) {
+                const extraDiv = document.createElement('div');
+                extraDiv.innerHTML = extraHTML;
+                messageDiv.appendChild(extraDiv);
+            }
+
+            const messageTime = document.createElement('div');
+            messageTime.classList.add('message-time');
+            messageTime.textContent = new Date().toLocaleTimeString();
+            messageDiv.appendChild(messageTime);
+        }
+
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageDiv;
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        const imageFile = document.getElementById('image-input').files[0];
+        if (!message && !imageFile) return;
+        addMessage(message || "[Image uploaded]", 'user');
+        userInput.value = '';
+        const loadingDiv = document.createElement('div');
+        loadingDiv.classList.add('message', 'bot');
+        loadingDiv.textContent = "Loading...";
+        chatMessages.appendChild(loadingDiv);
+        function resizeImage(file, maxWidth = 512, maxHeight = 512, quality = 0.7) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const reader = new FileReader();
+
+                reader.onload = e => {
+                    img.src = e.target.result;
+                };
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > height) {
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                    } else {
+                        if (height > maxHeight) {
+                            width = Math.round((width * maxHeight) / height);
+                            height = maxHeight;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Convert back to Blob (compressed JPEG/PNG)
+                    canvas.toBlob(
+                        blob => {
+                            if (blob) {
+                                resolve(new File([blob], file.name, { type: blob.type }));
+                            } else {
+                                reject(new Error("Image resize failed"));
+                            }
+                        },
+                        "image/jpeg", // or "image/png"
+                        quality       // 0.0 - 1.0
+                    );
+                };
+
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        try {
+            let data;
+
+            if (imageFile) {
+                const formData = new FormData();
+                formData.append("q", message);
+                formData.append("user_id", "default_user"); // match your backend
+                const resizedImage = await resizeImage(imageFile, 512, 512, 0.7);
+                formData.append("image", resizedImage);
+                const response = await fetch("/ask_with_image", {
+                    method: "POST",
+                    body: formData
+                });
+                data = await response.json();
+
+            } else {
+                // --- Text only → use ask ---
+                const response = await fetch(`/ask?q=${encodeURIComponent(message)}&user_id=default_user`);
+                data = await response.json();
+            }
+
+            chatMessages.removeChild(loadingDiv);
+
+            if (data.has_image) {
+                const imgDiv = document.createElement('div');
+                imgDiv.classList.add('message', 'bot');
+                imgDiv.innerHTML = `
+                    <div>${data.answer}</div>
+                    <img src="${data.image_url}" 
+                        style="max-width: 300px; border-radius: 8px; margin-top: 10px;">
+                `;
+                chatMessages.appendChild(imgDiv);
+            } else {
+                addMessage(data.answer, 'bot');
+            }
+
+        } catch (error) {
+            console.error("Frontend error:", error);
+            chatMessages.removeChild(loadingDiv);
+            addMessage("Server error", 'bot');
+        }
+    }
+</script>
+</body>
+</html>

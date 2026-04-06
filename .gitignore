@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+*.pkl
+*.h5
+generated_images/
+stable-diffusion-webui/
